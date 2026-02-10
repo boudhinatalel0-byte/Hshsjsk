@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillDebt PRO - منصة الفيديوهات</title>
+<style>
+body{margin:0;font-family:Segoe UI;background:#0b0f1a;color:#fff}
+header{background:linear-gradient(90deg,#6d28d9,#a78bfa);padding:15px;text-align:center;font-size:1.6rem;font-weight:bold;box-shadow:0 5px 15px rgba(0,0,0,.5)}
+nav{display:flex;position:fixed;bottom:0;width:100%;background:#111827;border-top:2px solid #334155}
+nav button{flex:1;padding:12px;border:none;background:#111827;color:#facc15;font-weight:bold;cursor:pointer}
+nav button.active{background:#6d28d9;color:#fff}
+main{padding:15px;padding-bottom:220px}
+.section{display:none}
+.section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.card{background:#111827;border-radius:12px;overflow:hidden;box-shadow:0 5px 15px rgba(0,0,0,.5)}
+.card img{width:100%;height:140px;object-fit:cover}
+.card .info{padding:10px}
+.card .price{color:#facc15;font-weight:bold;margin-top:5px}
+button.buy,button.upload,button.daily,button.like,button.comment,button.rate,button.watch,button.subscribe,button.send,button.openPrivate{width:100%;padding:8px;background:#22c55e;border:none;color:#000;font-weight:bold;margin-top:8px;cursor:pointer}
+input,select,textarea{width:100%;padding:8px;margin:5px 0;border-radius:6px;border:none;background:#1e293b;color:#fff}
+textarea{resize:none}
+video{width:100%;border-radius:10px;margin-top:5px;}
+#notifications{position:fixed;top:10px;right:10px;z-index:999}
+.notify{background:#facc15;color:#000;padding:10px;border-radius:8px;margin-top:5px;box-shadow:0 5px 10px rgba(0,0,0,.5)}
+.commentBox{margin-top:10px}
+.commentBox input{width:70%;display:inline-block}
+.commentBox button{width:28%;display:inline-block}
+.commentList{max-height:150px;overflow-y:auto;margin-top:5px;border-top:1px solid #334155;padding-top:5px}
+.commentItem{border-bottom:1px solid #334155;padding:5px 0}
+.adminPanel{background:#1e293b;padding:10px;border-radius:10px;margin-top:10px}
+.activeSub{border:2px solid #22c55e}
+</style>
+</head>
+<body>
+
+<header>🎬 SkillDebt PRO</header>
+<div id="notifications"></div>
+
+<main>
+<!-- سوق الفيديوهات -->
+<div class="section active" id="market">
+<h2 style="text-align:center;">سوق الفيديوهات</h2>
+<select id="filterType"><option value="">الكل</option><option value="تعليمي">تعليمي</option><option value="تحفيزي">تحفيزي</option><option value="رياضي">رياضي</option><option value="ديني">ديني</option></select>
+<select id="filterRate"><option value="">الأعلى تقييم</option><option value="5">5⭐</option><option value="4">4⭐+</option></select>
+<select id="sortVideos"><option value="default">الترتيب الافتراضي</option><option value="views">الأكثر مشاهدة</option><option value="points">الأعلى نقاط</option><option value="rate">الأعلى تقييم</option></select>
+<div class="grid" id="videos"></div>
+</div>
+
+<!-- رفع الفيديو -->
+<div class="section" id="upload">
+<h2 style="text-align:center;">رفع فيديو جديد</h2>
+<input id="vTitle" placeholder="عنوان الفيديو">
+<select id="vType"><option value="">اختر النوع</option><option value="تعليمي">تعليمي</option><option value="تحفيزي">تحفيزي</option><option value="رياضي">رياضي</option><option value="ديني">ديني</option></select>
+<select id="vDuration"><option value="">اختر المدة</option><option value="قصير">قصير</option><option value="متوسط">متوسط</option><option value="طويل">طويل</option></select>
+<input id="vThumb" placeholder="رابط الصورة المصغّرة">
+<input type="number" id="vPoints" placeholder="السعر بالنقاط">
+<select id="vPrivate"><option value="public">عام</option><option value="private">خاص - نقاط للمشاهدة</option></select>
+<button class="upload" onclick="uploadVideo()">رفع الفيديو + 10 نقاط</button>
+</div>
+
+<!-- صفحة الحساب -->
+<div class="section" id="profile">
+<h2 style="text-align:center;">حساب المستخدم</h2>
+<p>نقاطك الحالية: <b id="userPoints">50</b> ⭐</p>
+<button class="daily" onclick="dailyBonus()">نقطة يومية 🎁</button>
+<h3>فيديوهاتك المرفوعة</h3><div class="grid" id="myUploads"></div>
+<h3>فيديوهاتك المشتراة</h3><div class="grid" id="myPurchases"></div>
+<h3>الاشتراكات</h3>
+<button class="subscribe" onclick="subscribePlan('basic')">باقة يومية +5 نقاط</button>
+<button class="subscribe" onclick="subscribePlan('pro')">باقة أسبوعية +50 نقاط</button>
+<button class="subscribe" onclick="subscribePlan('vip')">باقة شهرية +200 نقاط</button>
+<h3>أفضل المستخدمين (نشاط)</h3>
+<ul id="topUsers"></ul>
+</div>
+
+<!-- نافذة تشغيل الفيديو + تعليقات + إرسال + مشاهدة خاصة -->
+<div class="section" id="watchVideoSection">
+<h2 id="watchTitle"></h2>
+<video id="watchVideoPlayer" controls></video>
+<div class="commentBox">
+<input id="commentInput" placeholder="اكتب تعليقك هنا"><button onclick="addComment()">أرسل</button>
+</div>
+<div class="commentList" id="commentList"></div>
+<input id="sendUser" placeholder="أدخل اسم المستخدم للإرسال">
+<button class="send" onclick="sendVideo()">إرسال الفيديو 📤</button>
+<button class="openPrivate" onclick="openPrivateVideo()">فتح الفيديو الخاص مقابل نقاط</button>
+<button onclick="closeVideo()">إغلاق الفيديو</button>
+<div class="adminPanel" id="adminPanel">
+<h4>لوحة الإدارة</h4>
+<div id="adminVideos"></div>
+</div>
+</div>
+
+</main>
+
+<nav>
+<button class="active" onclick="show('market',this)">السوق</button>
+<button onclick="show('upload',this)">رفع فيديو</button>
+<button onclick="show('profile',this)">حسابي</button>
+</nav>
+
+<script>
+// بيانات المستخدم والفيديوهات
+let videos=JSON.parse(localStorage.getItem("videos")||"[]");
+let userPoints=parseInt(localStorage.getItem("userPoints")||50);
+let myUploads=JSON.parse(localStorage.getItem("myUploads")||"[]");
+let myPurchases=JSON.parse(localStorage.getItem("myPurchases")||"[]");
+let watchedVideos=JSON.parse(localStorage.getItem("watchedVideos")||"[]");
+let commentsData=JSON.parse(localStorage.getItem("commentsData")||"{}");
+let subscriptions=JSON.parse(localStorage.getItem("subscriptions")||"{}");
+let sentVideos=JSON.parse(localStorage.getItem("sentVideos")||"[]");
+
+// إشعار
+function notify(msg){let div=document.createElement("div");div.className="notify";div.textContent=msg;document.getElementById("notifications").appendChild(div);setTimeout(()=>div.remove(),4000);}
+
+// عرض الفيديوهات
+function renderVideos(){const container=document.getElementById("videos");container.innerHTML="";
+let filterType=document.getElementById("filterType").value;
+let filterRate=document.getElementById("filterRate").value;
+let sortMethod=document.getElementById("sortVideos").value;
+let sorted=videos.slice();
+if(sortMethod=="views") sorted.sort((a,b)=>b.views-a.views);
+if(sortMethod=="points") sorted.sort((a,b)=>b.points-b.points);
+if(sortMethod=="rate") sorted.sort((a,b)=>b.rate-b.rate);
+sorted.forEach(v=>{if(filterType&&v.type!=filterType)return;if(filterRate&&v.rate<parseInt(filterRate))return;
+container.innerHTML+=`<div class="card"><img src="${v.thumb}"><div class="info"><b>${v.title}</b><br>${v.type} • ${v.duration}<br>👁️ ${v.views} • ⭐${v.rate.toFixed(1)}<br>نقاط: ${v.points}<br>نوع: ${v.vPrivate||"عام"}<button class="buy" onclick="buyVideo(${v.id})">شراء</button><button class="rate" onclick="rateVideo(${v.id})">تقييم ⭐</button><button class="watch" onclick="playVideo(${v.id})">مشاهدة 🎥</button></div></div>`});}
+
+// شراء الفيديو مع أرباح صانع المحتوى
+function buyVideo(id){let v=videos.find(x=>x.id==id);if(userPoints<v.points){alert("نقاطك غير كافية");return;}userPoints-=v.points;myPurchases.push(v);v.creatorPoints=(v.creatorPoints||0)+Math.floor(v.points*0.9);notify(`تم شراء الفيديو: ${v.title} ✅ صاحب الفيديو ربح ${Math.floor(v.points*0.9)} نقطة`);saveData();renderProfile();renderVideos();}
+
+// تقييم الفيديو
+function rateVideo(id){let v=videos.find(x=>x.id==id);let r=prompt("أدخل تقييم من 1 إلى 5 ⭐");r=parseInt(r);if(r<1||r>5){alert("تقييم غير صالح");return;}v.rate=(v.rate*(v.rateCount||0)+r)/((v.rateCount||0)+1);v.rateCount=(v.rateCount||0)+1;notify("تم التقييم ✅");saveData();renderVideos();renderProfile();}
+
+// Daily Bonus
+function dailyBonus(){if(localStorage.getItem("lastDaily")==new Date().toLocaleDateString()){alert("لقد حصلت على نقطة اليوم بالفعل!");return;}userPoints+=3;localStorage.setItem("lastDaily",new Date().toLocaleDateString());notify("نقطة يومية +3 ⭐");saveData();renderProfile();}
+
+// مشاهدة فيديو + تعليقات
+let currentVideoId=null;
+function playVideo(id){let v=videos.find(x=>x.id==id);currentVideoId=id;if(!watchedVideos.includes(id)){watchedVideos.push(id);userPoints+=2;}document.getElementById("watchTitle").textContent=v.title;document.getElementById("watchVideoPlayer").src=v.videoUrl||"https://www.w3schools.com/html/mov_bbb.mp4";renderComments();renderAdmin();show('watchVideoSection');saveData();renderProfile();}
+function closeVideo(){show('market',document.querySelector("nav button.active"));}
+
+// رفع فيديو
+function uploadVideo(){let title=document.getElementById("vTitle").value.trim();let type=document.getElementById("vType").value;let duration=document.getElementById("vDuration").value;let thumb=document.getElementById("vThumb").value.trim()||"https://picsum.photos/400/200";let points=parseInt(document.getElementById("vPoints").value)||5;let vPrivate=document.getElementById("vPrivate").value||"public";if(!title||!type||!duration){alert("اكمل جميع الحقول");return;}let newId=videos.length?videos[videos.length-1].id+1:1;let newVideo={id:newId,title,type,duration,points,views:0,rate:5,thumb,creatorPoints:0,vPrivate};videos.push(newVideo);myUploads.push(newVideo);userPoints+=10;notify("تم رفع الفيديو بنجاح ✅ +10 نقاط");saveData();renderVideos();renderProfile();}
+
+// عرض الحساب
+function renderProfile(){document.getElementById("userPoints").textContent=userPoints;const uploads=document.getElementById("myUploads");uploads.innerHTML="";myUploads.forEach(v=>{uploads.innerHTML+=`<div class="card"><img src="${v.thumb}"><div class="info"><b>${v.title}</b><br>${v.type} • ${v.duration}<br>⭐${v.rate.toFixed(1)} • ${v.points} نقاط<br>أرباحك: ${v.creatorPoints||0} نقطة<br>نوع: ${v.vPrivate||"عام"}</div></div>`});const purchases=document.getElementById("myPurchases");purchases.innerHTML="";myPurchases.forEach(v=>{purchases.innerHTML+=`<div class="card"><img src="${v.thumb}"><div class="info"><b>${v.title}</b><br>${v.type} • ${v.duration}<br>⭐${v.rate.toFixed(1)} • ${v.points} نقاط<br>نوع: ${v.vPrivate||"عام"}</div></div>`});renderTopUsers();}
+
+// التنقل
+function show(id,btn){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");if(btn)document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active")),btn.classList.add("active");}
+function saveData(){localStorage.setItem("videos",JSON.stringify(videos));localStorage.setItem("userPoints",userPoints);localStorage.setItem("myUploads",JSON.stringify(myUploads));localStorage.setItem("myPurchases",JSON.stringify(myPurchases));localStorage.setItem("watchedVideos",JSON.stringify(watchedVideos));localStorage.setItem("commentsData",JSON.stringify(commentsData));localStorage.setItem("subscriptions",JSON.stringify(subscriptions));localStorage.setItem("sentVideos",JSON.stringify(sentVideos));}
+
+// التعليقات
+function renderComments(){const list=document.getElementById("commentList");list.innerHTML="";let cmt=commentsData[currentVideoId]||[];cmt.forEach(cm=>{list.innerHTML+=`<div class="commentItem">${cm.user}: ${cm.text}</div>`});}
+function addComment(){let text=document.getElementById("commentInput").value.trim();if(text.length<10){alert("التعليق قصير جدًا");return;}if(!commentsData[currentVideoId])commentsData[currentVideoId]=[];commentsData[currentVideoId].push({user:"أنت",text});userPoints+=2;notify("+2 نقاط لتعليق مفيد");document.getElementById("commentInput").value="";renderComments();saveData();renderProfile();}
+
+// الاشتراكات
+function subscribePlan(plan){if(plan=="basic"){userPoints+=5;notify("اشتراك يومي +5 نقاط");}if(plan=="pro"){userPoints+=50;notify("اشتراك أسبوعي +50 نقاط");}if(plan=="vip"){userPoints+=200;notify("اشتراك شهري +200 نقاط");}saveData();renderProfile();}
+
+// ترتيب النشاط
+function renderTopUsers(){let list=document.getElementById("topUsers");list.innerHTML="";let users=[{name:"أنت",points:userPoints,videos:myUploads.length,comments:(commentsData[currentVideoId]||[]).length}];users.sort((a,b)=>b.points-a.points);users.forEach(u=>{list.innerHTML+=`<li>${u.name} • نقاط: ${u.points} • فيديوهات: ${u.videos} • تعليقات: ${u.comments}</li>`});}
+
+// لوحة الإدارة
+function renderAdmin(){let panel=document.getElementById("adminVideos");panel.innerHTML="";videos.forEach(v=>{panel.innerHTML+=`<div class="card"><b>${v.title}</b><br>${v.type} • ${v.duration}<br>نقاط: ${v.points}<br>نوع: ${v.vPrivate||"عام"}<button onclick="deleteVideo(${v.id})">حذف</button></div>`});}
+function deleteVideo(id){if(confirm("هل تريد حذف الفيديو؟")){videos=videos.filter(v=>v.id!=id);myUploads=myUploads.filter(v=>v.id!=id);myPurchases=myPurchases.filter(v=>v.id!=id);saveData();renderVideos();renderProfile();renderAdmin();notify("تم حذف الفيديو ✅");}}
+
+// إرسال الفيديو لمستخدم آخر
+function sendVideo(){let username=document.getElementById("sendUser").value.trim();if(!username){alert("أدخل اسم المستخدم");return;}if(userPoints<2){alert("نقاطك غير كافية للإرسال");return;}userPoints-=2;sentVideos.push({to:username,videoId:currentVideoId});notify(`تم إرسال الفيديو إلى ${username} ✅ -2 نقاط`);saveData();renderProfile();}
+
+// فتح الفيديو الخاص مقابل نقاط
+function openPrivateVideo(){let v=videos.find(x=>x.id==currentVideoId);if(v.vPrivate!="private"){alert("هذا الفيديو ليس خاص");return;}if(userPoints<v.points){alert("نقاطك غير كافية لفتح الفيديو الخاص");return;}userPoints-=v.points;myPurchases.push(v);notify(`تم فتح الفيديو الخاص: ${v.title} ✅`);saveData();renderProfile();}
+
+// فلترة الفيديوهات
+document.getElementById("filterType").addEventListener("change",renderVideos);
+document.getElementById("filterRate").addEventListener("change",renderVideos);
+document.getElementById("sortVideos").addEventListener("change",renderVideos);
+
+// بداية
+renderVideos();
+renderProfile();
+</script>
+
+</body>
+</html>
